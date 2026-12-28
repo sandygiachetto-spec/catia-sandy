@@ -1,35 +1,267 @@
 <!DOCTYPE html>
-<html lang="it">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <base target="_top">
   <title>Catia & Sandy</title>
   <meta name="apple-mobile-web-app-title" content="Catia & Sandy">
+  <meta name="application-name" content="Catia & Sandy">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#ffffff">
-  <link rel="apple-touch-icon" href="icona.jpg">
-  <link rel="icon" type="image/jpeg" href="icona.jpg">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #ffffff;
-    }
-    iframe {
-      position: fixed;
-      top: -45px;
-      left: 0;
-      width: 100%;
-      height: calc(100% + 45px);
-      border: none;
-    }
-  </style>
+  <meta name="theme-color" content="#2563eb">
+  <? var customIcon = getCustomIconBase64(); ?>
+  <link id="appIcon" rel="apple-touch-icon" sizes="180x180" href="<?= customIcon ?>">
+  <link id="favIcon" rel="icon" type="image/jpeg" href="<?= customIcon ?>">
+  <?!= include('CSS'); ?>
 </head>
+
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbzPDZ_ar9OGc5BzCdTMX_9MND4UoFSyW4ylAw7ttOEeJqOBk6N1P7Gh0VMznZ5Y0xzX/exec>
+
+  <!-- OVERLAY MENU LATERALE -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
+
+  <!-- MENU LATERALE -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="avatar-group">
+        <span class="av av-s">C</span>
+        <span class="av av-c">S</span>
+      </div>
+      <div>
+        <div class="sidebar-title">Catia & Sandy</div>
+        <div class="sidebar-sub">Agenda Famiglia</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="side-link active" onclick="naviga('cal', this)">
+        <span class="s-icon">📅</span> Calendario Turni
+      </button>
+      <button class="side-link" onclick="naviga('turni', this)">
+        <span class="s-icon">⚡</span> Inserisci Turni
+      </button>
+      <button class="side-link" onclick="naviga('spesa', this)">
+        <span class="s-icon">🛒</span> Lista della Spesa
+      </button>
+      <button class="side-link" onclick="naviga('config', this)">
+        <span class="s-icon">🎨</span> Gestisci Turni
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="legend-title">Legenda Rapida</div>
+      <div class="legend-item"><span class="dot-s"></span> Sopra: <b>Sandy</b></div>
+      <div class="legend-item"><span class="dot-c"></span> Sotto: <b>Catia</b></div>
+      <div class="legend-item"><span class="dot-i"></span> Puntino: <b>Impegno</b></div>
+    </div>
+  </aside>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <h1 id="pageTitle">Calendario Turni</h1>
+            <div style="display:flex; align-items:center; gap:8px;">
+        <button class="bell-btn" onclick="apriModalNotifiche()">
+          🔔<span class="bell-badge" id="bellBadge" style="display:none;">0</span>
+        </button>
+        <div class="top-legend">
+          <span class="pill-s">S</span>
+          <span class="pill-c">C</span>
+        </div>
+      </div>
+
+    </header>
+
+    <!-- PAGINA 1: CALENDARIO -->
+    <div id="page-cal" class="page active">
+      <div class="month-bar">
+        <button class="nav-arrow" onclick="cambiaMese(-1)">‹</button>
+        <div class="month-label" id="monthLabel"></div>
+        <button class="nav-arrow" onclick="cambiaMese(1)">›</button>
+      </div>
+
+            <div class="filter-bar" style="gap: 8px; flex-wrap: wrap;">
+        <button class="filter-chip" id="btnFiltroLiberi" onclick="toggleFiltroLiberi()">✨ Giorni liberi insieme</button>
+        <button class="filter-chip" onclick="apriModalCondividi()">📤 Condividi PDF</button>
+      </div>
+
+
+            <div class="cal-card" id="calSwipeArea">
+        <div class="weekdays">
+          <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="agenda-card" id="monthAgenda"></div>
+    </div> 
+
+       <!-- PAGINA 2: INSERISCI TURNI -->
+    <div id="page-turni" class="page">
+      <div class="card" style="padding: 14px;">
+        <div class="persona-switch">
+          <button type="button" class="p-tab active-s" id="tabFastSandy" onclick="scegliPersonaFast('Sandy')">
+            <span class="av av-s" style="width:26px;height:26px;font-size:12px;">S</span> Sandy
+          </button>
+          <button type="button" class="p-tab" id="tabFastCatia" onclick="scegliPersonaFast('Catia')">
+            <span class="av av-c" style="width:26px;height:26px;font-size:12px;margin:0;border:none;">C</span> Catia
+          </button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin: 12px 0;">
+          <input type="month" id="manMese" onchange="renderGrigliaRapida()" style="margin:0; font-weight:700;">
+          <label class="auto-next-lbl">
+            <input type="checkbox" id="chkAutoNext" checked style="width:auto; margin:0;"> Auto-avanza
+          </label>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-text" id="fastProgressText">0 / 31 giorni compilati</div>
+          <div class="progress-bar"><div class="progress-fill" id="fastProgressFill"></div></div>
+        </div>
+
+        <div id="grigliaRapida" class="fast-container"></div>
+
+        <button class="btn" style="margin-top:14px;" id="btnSalvaMese" onclick="salvaGrigliaRapida()">💾 Salva Tutto il Mese</button>
+      </div>
+    </div>
+
+
+
+    <!-- PAGINA 3: LISTA DELLA SPESA -->
+    <div id="page-spesa" class="page">
+      <div class="card">
+        <h3>🛒 Lista della Spesa Condivisa</h3>
+        <div class="spesa-add">
+          <input type="text" id="nuovoProdotto" placeholder="Aggiungi articolo..." style="margin:0;" onkeypress="if(event.key==='Enter') addSpesa()">
+          <button class="btn" style="width:auto; padding:0 20px;" onclick="addSpesa()">+</button>
+        </div>
+        <div id="listaSpesa" style="margin-top:14px;"></div>
+        <button class="btn btn-danger" style="margin-top:16px;" onclick="clearSpesa()">Elimina articoli già presi</button>
+      </div>
+    </div>
+    <!-- PAGINA 4: GESTISCI TURNI -->
+    <div id="page-config" class="page">
+      <div class="card">
+        <h3>🎨 Crea o Modifica Turno</h3>
+        <p style="font-size:13px; color:var(--muted); margin-top:4px;">
+          Aggiungi una nuova sigla o cambia il colore di un turno esistente.
+        </p>
+
+        <label class="lbl">Chi usa questo turno?</label>
+        <select id="cfgPersona" onchange="renderListaCustomTurni()">
+          <option value="Sandy">⚽ Sandy</option>
+          <option value="Catia">🌸 Catia</option>
+        </select>
+
+        <label class="lbl">Sigla del turno (es. REC, M1, PAR, F...)</label>
+        <input type="text" id="cfgSigla" maxlength="8" placeholder="Scrivi sigla breve..." oninput="aggiornaAnteprimaTurno()">
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:12px;">
+          <div>
+            <label class="lbl">Colore sfondo</label>
+            <input type="color" id="cfgBg" value="#00e676" onchange="aggiornaAnteprimaTurno()" style="height:46px; padding:4px; cursor:pointer; margin:0;">
+          </div>
+          <div>
+            <label class="lbl">Colore testo</label>
+            <input type="color" id="cfgFg" value="#052e16" onchange="aggiornaAnteprimaTurno()" style="height:46px; padding:4px; cursor:pointer; margin:0;">
+          </div>
+        </div>
+
+        <label class="lbl">Colori rapidi</label>
+        <div class="preset-colors" id="presetColors"></div>
+
+        <label class="auto-next-lbl" style="margin: 12px 0; justify-content: flex-start;">
+          <input type="checkbox" id="cfgLibero" style="width:auto; margin:0;">
+          <span>✨ Conta come <b>giorno libero</b> (per filtro "Giorni liberi insieme")</span>
+        </label>
+
+        <div style="margin-bottom:14px;">
+          <span class="lbl">Anteprima sul calendario:</span>
+          <div id="cfgPreviewBox" class="turno-box sandy" style="max-width:110px; background:#00e676; color:#052e16;">SIGLA</div>
+        </div>
+
+        <button class="btn" onclick="salvaNuovoTurnoCustom()">💾 Salva Turno</button>
+      </div>
+
+      <div class="card">
+        <h3>📋 Turni Personalizzati Attivi</h3>
+        <div id="listaTurniCustom" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETTAGLIO GIORNO -->
+  <div class="modal-bg" id="dayModal" onclick="if(event.target===this) chiudiModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="margin:0; text-transform:capitalize;">Dettaglio Giorno</h3>
+        <button onclick="chiudiModal()" class="close-btn">✕</button>
+      </div>
+
+      <div class="box-sandy">
+        <div class="tit-sandy">🔵 Turno Sandy: <span id="detSandyText">-</span></div>
+        <div class="chip-row" id="chipsSandy"></div>
+      </div>
+
+      <div class="box-catia">
+        <div class="tit-catia">🌸 Turno Catia: <span id="detCatiaText">-</span></div>
+        <div class="chip-row" id="chipsCatia"></div>
+      </div>
+
+      <button class="btn" onclick="salvaModificheGiorno()" style="margin-bottom:16px;">Salva Turni del Giorno</button>
+
+      <div style="border-top:1px solid #eef0f4; padding-top:14px;">
+        <h4 style="margin:0 0 10px 0; font-size:15px;">📌 Impegni del Giorno</h4>
+        <div id="modalImpegniList" style="margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="time" id="impOra" style="width:115px; margin:0;">
+          <select id="impChi" style="width:120px; margin:0;">
+          <option value="Entrambi">❤️ Entrambi</option>
+          <option value="Sandy">⚽ Sandy</option>
+          <option value="Catia">🌸 Catia</option>
+
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <input type="text" id="impTitolo" placeholder="Es. Cena dai miei, partita..." style="margin:0;" onkeypress="if(event.key==='Enter') addImpegnoGiorno()">
+          <button class="btn" id="btnSalvaImp" style="width:auto; padding:0 18px;" onclick="addImpegnoGiorno()">+</button>
+          <button class="btn btn-sec" id="btnAnnullaModImp" style="display:none; width:auto; padding:0 14px;" onclick="annullaModificaImpegno()">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+    <!-- MODAL CONDIVIDI PDF -->
+  <div class="modal-bg" id="shareModal" onclick="if(event.target===this) chiudiModalCondividi()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="margin:0;">📤 Condividi Calendario PDF</h3>
+        <button onclick="chiudiModalCondividi()" class="close-btn">✕</button>
+      </div>
+      <p style="font-size:14px; color:var(--muted); margin-top:0;">Cosa vuoi includere nel PDF di <b id="shareMonthName"></b>?</p>
+      <button class="btn" id="btnPdfSolo" style="margin-bottom:10px;" onclick="scaricaOCondividiPdf(false)">📅 Solo i Turni (Sandy & Catia)</button>
+      <button class="btn btn-sec" id="btnPdfImp" onclick="scaricaOCondividiPdf(true)">📌 Turni + Impegni del mese</button>
+    </div>
+  </div>
+    <!-- MODAL NOTIFICHE -->
+  <div class="modal-bg" id="notifModal" onclick="if(event.target===this) chiudiModalNotifiche()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="margin:0;">🔔 Ultime Novità</h3>
+        <button onclick="chiudiModalNotifiche()" class="close-btn">✕</button>
+      </div>
+      <div id="notifList" style="max-height: 55vh; overflow-y: auto; margin-bottom: 12px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sec" onclick="azzeraNotifiche()">✓ Segna lette</button>
+        <button class="btn btn-danger" onclick="svuotaNotificheLette()">🗑️ Svuota lette</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="toast" class="toast"></div>
+
+  <?!= include('JS'); ?>
 </body>
 </html>
